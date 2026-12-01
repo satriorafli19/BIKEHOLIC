@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060913">
+  <title><%= title %> - BIKEHOLIC</title>
+  <link rel="icon" href="/assets/bikeholic-logo.svg" type="image/svg+xml">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand navbar-dark app-navbar">
+    <div class="container-fluid">
+      <button class="navbar-toggler d-md-none me-2" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar" aria-controls="sidebar" aria-expanded="false" aria-label="Tampilkan menu">
+        <i class="bi bi-list"></i>
+      </button>
+      <a class="navbar-brand brand" href="/">
+        <img class="brand-mark" src="/assets/bikeholic-logo.svg" alt="Logo BIKEHOLIC">
+        <span class="brand-gradient d-none d-sm-inline">BIKE<span class="text-white">HOLIC</span></span>
+      </a>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <% if (user) { %>
+          <div class="user-chip">
+            <span class="user-avatar"><%= String(user.nama || 'U').charAt(0).toUpperCase() %></span>
+            <span class="d-none d-sm-block">
+              <span class="user-name d-block"><%= user.nama %></span>
+              <small>@<%= user.username %></small>
+            </span>
+          </div>
+          <form action="/logout" method="post">
+            <button class="btn btn-outline-light btn-sm" type="submit" title="Keluar">
+              <i class="bi bi-box-arrow-right d-sm-none"></i>
+              <span class="d-none d-sm-inline">Logout</span>
+            </button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </nav>
+  <div class="container-fluid app-shell">
+    <div class="row">
+      <%- include('sidebar') %>
+      <main class="col-md-10 ms-sm-auto content">

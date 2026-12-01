@@ -1,0 +1,46 @@
+<nav class="col-md-2 sidebar collapse d-md-block" id="sidebar">
+  <% const groups = [
+       { title: 'Utama', items: [
+         { label: 'Dashboard', url: '/', icon: 'bi-grid-1x2', kode: 'dashboard.view' }
+       ] },
+       { title: 'Data Master', items: [
+         { label: 'Motor', url: '/motor', icon: 'bi-tools', kode: 'motor.view' },
+         { label: 'Pelanggan', url: '/pelanggan', icon: 'bi-people', kode: 'pelanggan.view' },
+         { label: 'Supplier', url: '/supplier', icon: 'bi-truck', kode: 'supplier.view' }
+       ] },
+       { title: 'Transaksi', items: [
+         { label: 'Pembelian', url: '/pembelian', icon: 'bi-cart-plus', kode: 'pembelian.view' },
+         { label: 'Penjualan', url: '/penjualan', icon: 'bi-cart-check', kode: 'penjualan.view' },
+          { label: 'Angsuran', url: '/angsuran', icon: 'bi-cash-coin', kode: 'angsuran.view' },
+          { label: 'Pembayaran QR', url: '/pembayaran', icon: 'bi-qr-code', kode: 'pembayaran.view' }
+        ] },
+       { title: 'RBAC', items: [
+         { label: 'User', url: '/users', icon: 'bi-person-badge', kode: 'user.view' },
+         { label: 'Role', url: '/roles', icon: 'bi-shield-lock', kode: 'role.view' },
+         { label: 'Permission', url: '/permissions', icon: 'bi-key', kode: 'permission.view' },
+         { label: 'Matriks Hak Akses', url: '/roles', icon: 'bi-diagram-3', kode: ['role.view', 'role.update'] }
+       ] },
+       { title: 'Laporan', items: [
+         { label: 'Penjualan', url: '/laporan/penjualan', icon: 'bi-bar-chart-line', kode: 'laporan.view' },
+         { label: 'Stok', url: '/laporan/stok', icon: 'bi-box-seam', kode: 'laporan.view' },
+         { label: 'Angsuran', url: '/laporan/angsuran', icon: 'bi-list-check', kode: 'laporan.view' }
+       ] }
+     ]; %>
+  <% groups.forEach((group) => { %>
+    <% const items = group.items.filter((item) => [].concat(item.kode).every((kode) => can(kode))); %>
+    <% if (!items.length) return; %>
+    <div class="menu-group-title"><%= group.title %></div>
+    <div class="nav flex-column">
+      <% items.forEach((item) => { %>
+        <% const active = item.url === '/' ? currentPath === '/' : currentPath.startsWith(item.url); %>
+        <a class="nav-link <%= active ? 'active' : '' %>" href="<%= item.url %>">
+          <i class="bi <%= item.icon %>"></i>
+          <span><%= item.label %></span>
+        </a>
+      <% }); %>
+    </div>
+  <% }); %>
+  <div class="sidebar-footer">
+    <i class="bi bi-shield-check"></i> BIKEHOLIC &middot; RBAC Aktif
+  </div>
+</nav>

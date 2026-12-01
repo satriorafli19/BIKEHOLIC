@@ -1,0 +1,87 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Detail Pembayaran QR</h1>
+  <a class="btn btn-outline-secondary btn-sm" href="/pembayaran">Kembali</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-5">
+    <div class="card qr-card text-center">
+      <div class="card-body">
+        <% const warna = item.status === 'lunas' ? 'success' : item.status === 'menunggu' ? 'warning' : item.status === 'kedaluwarsa' ? 'secondary' : 'danger'; %>
+        <% const kodeKonfirmasi = String(item.token).slice(0, 8).toUpperCase(); %>
+        <span class="badge bg-<%= warna %> mb-3"><%= item.status %></span>
+        <div class="qr-frame">
+          <% if (qrDataUrl) { %>
+            <img class="qr-image" src="<%= qrDataUrl %>" alt="QR pembayaran <%= item.no_qr %>">
+          <% } else { %>
+            <p class="text-muted small mb-0 py-5"><%= qrError || 'QR tidak tersedia untuk status ini.' %></p>
+          <% } %>
+        </div>
+        <p class="small text-muted mt-3 mb-0">
+          <% if (item.sumber === 'midtrans') { %>Pindai dengan DANA atau aplikasi m-banking yang mendukung QRIS.<% } else { %>Pindai QR untuk melihat nominal pembayaran.<% } %> QR berlaku 30 menit.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card">
+      <div class="card-header fw-semibold">Informasi Pembayaran</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4">No. QR</dt><dd class="col-sm-8"><%= item.no_qr %></dd>
+          <dt class="col-sm-4">No. Faktur</dt><dd class="col-sm-8"><%= item.no_faktur %></dd>
+          <dt class="col-sm-4">Sumber</dt><dd class="col-sm-8"><%= item.sumber %></dd>
+          <% if (item.sumber === 'midtrans') { %>
+            <dt class="col-sm-4">ID Midtrans</dt><dd class="col-sm-8 font-monospace small"><%= item.gateway_transaction_id || '-' %></dd>
+            <dt class="col-sm-4">Status Gateway</dt><dd class="col-sm-8"><%= item.gateway_status || '-' %></dd>
+          <% } else { %>
+            <dt class="col-sm-4">Kode Konfirmasi</dt><dd class="col-sm-8 font-monospace fw-semibold"><%= kodeKonfirmasi %></dd>
+          <% } %>
+          <dt class="col-sm-4">Jenis</dt><dd class="col-sm-8"><%= item.modul %></dd>
+          <dt class="col-sm-4">Nominal</dt><dd class="col-sm-8 fw-semibold"><%= formatRupiah(item.jumlah) %></dd>
+          <dt class="col-sm-4">Dibuat</dt><dd class="col-sm-8"><%= item.created_at %></dd>
+          <dt class="col-sm-4">Kedaluwarsa</dt><dd class="col-sm-8" id="qr-expired" data-expired="<%= item.expired_at %>"><%= item.expired_at %></dd>
+          <dt class="col-sm-4">Dibayar</dt><dd class="col-sm-8"><%= item.paid_at || '-' %></dd>
+        </dl>
+        <hr>
+        <% if (item.sumber === 'midtrans') { %>
+          <label class="form-label small" for="qr-payload">ID Transaksi Midtrans</label>
+          <div class="input-group input-group-sm">
+            <input class="form-control font-monospace small" id="qr-payload" value="<%= item.gateway_transaction_id || '' %>" readonly>
+            <button class="btn btn-outline-secondary" type="button" data-copy="#qr-payload">Salin</button>
+          </div>
+          <p class="small text-muted mt-2 mb-0">Pembayaran diverifikasi otomatis dari notifikasi Midtrans.</p>
+        <% } else { %>
+          <label class="form-label small" for="qr-payload">Isi QR (payload)</label>
+          <div class="input-group input-group-sm">
+            <input class="form-control font-monospace small" id="qr-payload" value="<%= item.payload %>" readonly>
+            <button class="btn btn-outline-secondary" type="button" data-copy="#qr-payload">Salin</button>
+          </div>
+          <p class="small text-muted mt-2 mb-0">Format: PAY|no. QR|nominal|token|kedaluwarsa. Kode konfirmasi adalah 8 karakter pertama token.</p>
+        <% } %>
+      </div>
+      <div class="card-footer d-flex flex-wrap gap-2">
+        <% if (item.sumber === 'midtrans') { %>
+          <% if (can('pembayaran.confirm') && item.status === 'menunggu') { %>
+            <form action="/pembayaran/<%= item.id %>/sync" method="post">
+              <button class="btn btn-outline-primary btn-sm" type="submit">Cek Status QRIS</button>
+            </form>
+          <% } %>
+        <% } else if (can('pembayaran.confirm') && item.status === 'menunggu') { %>
+          <form class="d-flex flex-wrap align-items-center gap-2" action="/pembayaran/<%= item.id %>/confirm" method="post" data-confirm="Konfirmasi pembayaran <%= item.no_faktur %> sebesar <%= formatRupiah(item.jumlah) %>?">
+            <input class="form-control form-control-sm w-auto" type="text" name="kode_konfirmasi" maxlength="48" placeholder="Kode 8 karakter" aria-label="Kode konfirmasi" autocomplete="off" required>
+            <button class="btn btn-success btn-sm" type="submit">Konfirmasi Pembayaran</button>
+          </form>
+          <form action="/pembayaran/<%= item.id %>/cancel" method="post" data-confirm="Batalkan QR ini?">
+            <button class="btn btn-outline-danger btn-sm" type="submit">Batalkan QR</button>
+          </form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

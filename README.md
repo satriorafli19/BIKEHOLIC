@@ -20,7 +20,7 @@ Aplikasi web untuk mengelola penjualan sepeda motor yang dibuat sebagai tugas ma
 | Framework HTTP | Express 4 |
 | Template engine | EJS |
 | Frontend | Bootstrap 5 |
-| Database | MySQL melalui `mysql2/promise` dengan SQL eksplisit, tanpa ORM |
+| Database | TiDB (MySQL-compatible) melalui `mysql2/promise` dengan SQL eksplisit, tanpa ORM |
 | Autentikasi | `express-session` dan `bcryptjs` |
 | Konfigurasi | File `.env` |
 | Upload gambar | `multer` |
@@ -75,7 +75,7 @@ APLIKASI PEMWEB 2/
 
 ## 4. Langkah Instalasi
 
-1. Pastikan Node.js 24 dan MySQL sudah terpasang. Laragon dapat dipakai untuk menjalankan MySQL.
+1. Pastikan Node.js 24 dan akses ke cluster TiDB sudah tersedia (TiDB Cloud Starter, TiDB Cloud Dedicated, atau TiDB lokal).
 2. Install dependensi:
 
    ```bash
@@ -98,11 +98,13 @@ APLIKASI PEMWEB 2/
 
    ```text
    PORT=3000
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_USER=root
+   DB_HOST=gateway01.<region>.prod.aws.tidbcloud.com
+   DB_PORT=4000
+   DB_USER=<prefix>.root
    DB_PASSWORD=
    DB_NAME=db_penjualan_motor
+   DB_SSL=true
+   DB_SSL_CA=
     SESSION_SECRET=ganti-dengan-kunci-rahasia-yang-panjang-dan-unik
     QR_MODE=midtrans
     MIDTRANS_SERVER_KEY=
@@ -121,7 +123,7 @@ APLIKASI PEMWEB 2/
 
      Perintah ini menjalankan `database/schema.sql`, `database/migrate_qr.sql`, `database/migrate_qr_gateway.sql`, lalu `database/seed.sql` secara berurutan menggunakan koneksi dari `.env`, dan aman dijalankan berulang kali. Data demo yang diisi: 43 supplier, 43 pelanggan, 43 motor, 4 pembelian, 6 penjualan, dan 15 angsuran. Tabel `pembayaran_qr` awalnya kosong dan diisi saat user membuat QR.
 
-    Alternatif manual melalui Laragon/phpMyAdmin: buat database `db_penjualan_motor`, import `database/schema.sql`, `database/migrate_qr.sql`, `database/migrate_qr_gateway.sql`, terakhir `database/seed.sql`.
+    Alternatif manual melalui SQL editor TiDB Cloud atau MySQL CLI: buat database `db_penjualan_motor`, import `database/schema.sql`, `database/migrate_qr.sql`, `database/migrate_qr_gateway.sql`, terakhir `database/seed.sql`. Untuk endpoint publik TiDB Cloud, koneksi wajib memakai TLS (`DB_SSL=true`); pada TiDB Cloud Starter CA tidak perlu diisi, sedangkan pada TiDB Cloud Dedicated isi `DB_SSL_CA` dengan file CA dari console.
 
 6. Jalankan aplikasi dalam mode pengembangan:
 

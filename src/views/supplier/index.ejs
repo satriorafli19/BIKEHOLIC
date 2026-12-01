@@ -1,0 +1,50 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Data Supplier</h1>
+  <% if (can('supplier.create')) { %>
+    <a class="btn btn-primary btn-sm" href="/supplier/create">Tambah Supplier</a>
+  <% } %>
+</div>
+
+<div class="filter-bar">
+  <form class="d-flex gap-2" action="/supplier" method="get">
+    <input class="form-control form-control-sm" type="search" name="q" value="<%= search %>" placeholder="Cari kode, nama, telepon, atau email">
+    <button class="btn btn-outline-secondary btn-sm" type="submit">Cari</button>
+  </form>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover bg-white">
+    <thead>
+      <tr><th>Kode</th><th>Nama</th><th>Alamat</th><th>Telepon</th><th>Email</th><th>Aksi</th></tr>
+    </thead>
+    <tbody>
+      <% rows.forEach((row) => { %>
+        <tr>
+          <td><%= row.kode_supplier %></td>
+          <td><%= row.nama %></td>
+          <td><%= row.alamat || '-' %></td>
+          <td><%= row.telepon || '-' %></td>
+          <td><%= row.email || '-' %></td>
+          <td class="text-nowrap">
+            <% if (can('supplier.update')) { %>
+              <a class="btn btn-sm btn-outline-primary" href="/supplier/<%= row.id %>/edit">Ubah</a>
+            <% } %>
+            <% if (can('supplier.delete')) { %>
+              <form class="d-inline" action="/supplier/<%= row.id %>/delete" method="post" data-confirm="Hapus supplier <%= row.nama %>?">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }); %>
+      <% if (!rows.length) { %>
+        <tr><td colspan="6" class="text-center text-muted py-4">Belum ada data supplier.</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pagination', { page, pages, search, baseUrl: '/supplier' }) %>
+<%- include('../partials/footer') %>

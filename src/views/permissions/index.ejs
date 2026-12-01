@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Data Permission</h1>
+  <% if (can('permission.create')) { %>
+    <a class="btn btn-primary btn-sm" href="/permissions/create">Tambah Permission</a>
+  <% } %>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover bg-white">
+    <thead><tr><th>Kode</th><th>Nama</th><th>Modul</th><th>Deskripsi</th><th>Aksi</th></tr></thead>
+    <tbody>
+      <% rows.forEach((row) => { %>
+        <tr>
+          <td><code><%= row.kode %></code></td>
+          <td><%= row.nama %></td>
+          <td><%= row.modul %></td>
+          <td><%= row.deskripsi || '-' %></td>
+          <td>
+            <% if (can('permission.delete')) { %>
+              <form action="/permissions/<%= row.id %>/delete" method="post" data-confirm="Hapus permission <%= row.kode %>?">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,70 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3"><%= title %></h1>
+<form action="<%= action %>" method="post">
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="id_supplier">Supplier</label>
+          <select class="form-select" id="id_supplier" name="id_supplier" required>
+            <option value="">Pilih supplier</option>
+            <% suppliers.forEach((supplier) => { %>
+              <option value="<%= supplier.id %>" <%= Number(item.id_supplier) === supplier.id ? 'selected' : '' %>><%= supplier.nama %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="tanggal">Tanggal</label>
+          <input class="form-control" id="tanggal" name="tanggal" type="date" value="<%= item.tanggal || today %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="keterangan">Keterangan</label>
+          <input class="form-control" id="keterangan" name="keterangan" value="<%= item.keterangan || '' %>">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span class="fw-semibold">Detail Pembelian</span>
+      <button class="btn btn-sm btn-outline-primary" type="button" data-add-row="#detail-pembelian">Tambah Baris</button>
+    </div>
+    <div class="card-body p-0 table-responsive">
+      <table class="table table-sm mb-0" id="detail-pembelian">
+        <thead>
+          <tr><th style="width:35%">Motor</th><th style="width:12%">Qty</th><th style="width:20%">Harga Beli</th><th style="width:23%">Subtotal</th><th>Aksi</th></tr>
+        </thead>
+        <tbody>
+          <% details.forEach((detail) => { %>
+            <tr>
+              <td><%- include('baris', { row: detail, motors }) %></td>
+              <td><input class="form-control form-control-sm" name="qty[]" type="number" min="1" value="<%= detail.qty %>" required></td>
+              <td><input class="form-control form-control-sm" name="harga_beli[]" type="number" min="0" step="0.01" value="<%= detail.harga_beli %>" required></td>
+              <td><%= formatRupiah(detail.subtotal || 0) %></td>
+              <td><button class="btn btn-sm btn-outline-danger" type="button" data-remove-row>Hapus</button></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer">
+      <button class="btn btn-primary btn-sm" type="submit">Simpan Pembelian</button>
+      <a class="btn btn-secondary btn-sm" href="/pembelian">Batal</a>
+    </div>
+  </div>
+</form>
+
+<template id="detail-pembelian-template">
+  <tr>
+    <td><%- include('baris', { row: {}, motors }) %></td>
+    <td><input class="form-control form-control-sm" name="qty[]" type="number" min="1" value="1" required></td>
+    <td><input class="form-control form-control-sm" name="harga_beli[]" type="number" min="0" step="0.01" value="0" required></td>
+    <td>-</td>
+    <td><button class="btn btn-sm btn-outline-danger" type="button" data-remove-row>Hapus</button></td>
+  </tr>
+</template>
+
+<%- include('../partials/footer') %>

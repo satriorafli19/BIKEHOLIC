@@ -1,0 +1,40 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Data Role</h1>
+  <% if (can('role.create')) { %>
+    <a class="btn btn-primary btn-sm" href="/roles/create">Tambah Role</a>
+  <% } %>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover bg-white">
+    <thead>
+      <tr><th>Kode</th><th>Nama</th><th>Deskripsi</th><th>Permission</th><th>User</th><th>Aksi</th></tr>
+    </thead>
+    <tbody>
+      <% rows.forEach((row) => { %>
+        <tr>
+          <td><code><%= row.kode %></code></td>
+          <td><%= row.nama %></td>
+          <td><%= row.deskripsi || '-' %></td>
+          <td><%= row.jumlah_permission %></td>
+          <td><%= row.jumlah_user %></td>
+          <td class="text-nowrap">
+            <% if (can('role.update')) { %>
+              <a class="btn btn-sm btn-outline-info" href="/roles/<%= row.id %>/permissions">Hak Akses</a>
+              <a class="btn btn-sm btn-outline-primary" href="/roles/<%= row.id %>/edit">Ubah</a>
+            <% } %>
+            <% if (can('role.delete')) { %>
+              <form class="d-inline" action="/roles/<%= row.id %>/delete" method="post" data-confirm="Hapus role <%= row.nama %>?">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/footer') %>

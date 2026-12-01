@@ -1,0 +1,42 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 mb-1">Matriks Hak Akses</h1>
+    <p class="text-muted mb-0">Role: <strong><%= role.nama %></strong> (<code><%= role.kode %></code>)</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="/roles">Kembali</a>
+</div>
+
+<form action="/roles/<%= role.id %>/permissions" method="post">
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Modul</th><th>Permission</th><th>Kode</th><th class="text-center">Hak Akses</th></tr></thead>
+        <tbody>
+          <% Object.entries(grouped).forEach(([modul, permissions]) => { %>
+            <% permissions.forEach((permission, index) => { %>
+              <tr>
+                <td><%= index === 0 ? modul : '' %></td>
+                <td><%= permission.nama %></td>
+                <td><code><%= permission.kode %></code></td>
+                <td class="text-center">
+                  <input class="form-check-input" id="permission-<%= permission.id %>" name="permission_ids" type="checkbox" value="<%= permission.id %>" <%= selected.includes(permission.id) ? 'checked' : '' %>>
+                </td>
+              </tr>
+            <% }); %>
+          <% }); %>
+          <% if (!Object.keys(grouped).length) { %>
+            <tr><td colspan="4" class="text-center text-muted py-4">Belum ada permission.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+      <span class="small text-muted">Perubahan langsung berlaku pada request berikutnya.</span>
+      <button class="btn btn-primary btn-sm" type="submit">Simpan Perubahan</button>
+    </div>
+  </div>
+</form>
+<%- include('../partials/footer') %>

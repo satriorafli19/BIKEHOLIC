@@ -1,0 +1,40 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3"><%= title %></h1>
+<%- include('filter', { jenis, awal, akhir }) %>
+
+<div class="card mb-3">
+  <div class="card-body d-flex justify-content-between">
+    <span class="text-muted"><%= rows.length %> jenis motor</span>
+    <strong><%= summary.label %>: <%= summary.nilai %></strong>
+  </div>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover bg-white">
+    <thead>
+      <tr><th>Kode</th><th>Merk</th><th>Tipe</th><th>Warna</th><th>Tahun</th><th>Supplier</th><th>Stok</th><th>Harga Beli</th><th>Harga Jual</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      <% rows.forEach((row) => { %>
+        <tr>
+          <td><%= row.kode_motor %></td>
+          <td><%= row.merk %></td>
+          <td><%= row.tipe %></td>
+          <td><%= row.warna || '-' %></td>
+          <td><%= row.tahun %></td>
+          <td><%= row.nama_supplier || '-' %></td>
+          <td><%= row.stok %></td>
+          <td><%= formatRupiah(row.harga_beli) %></td>
+          <td><%= formatRupiah(row.harga_jual) %></td>
+          <td><%= row.status %></td>
+        </tr>
+      <% }); %>
+      <% if (!rows.length) { %>
+        <tr><td colspan="10" class="text-center text-muted py-4">Tidak ada data pada periode ini.</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/footer') %>

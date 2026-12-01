@@ -1,0 +1,8 @@
+<select class="form-select form-select-sm" name="id_motor[]" data-price-select="[name='harga_beli[]']" required>
+  <option value="">Pilih motor</option>
+  <% motors.forEach((motor) => { %>
+    <option value="<%= motor.id %>" data-price="<%= motor.harga_beli %>" <%= Number(row.id_motor) === motor.id ? 'selected' : '' %>>
+      <%= motor.kode_motor %> - <%= motor.merk %> <%= motor.tipe %> (stok <%= motor.stok %>)
+    </option>
+  <% }); %>
+</select>

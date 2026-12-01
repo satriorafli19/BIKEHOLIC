@@ -1,0 +1,42 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Data User</h1>
+  <% if (can('user.create')) { %>
+    <a class="btn btn-primary btn-sm" href="/users/create">Tambah User</a>
+  <% } %>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover bg-white">
+    <thead>
+      <tr><th>Username</th><th>Nama</th><th>Email</th><th>Role</th><th>Status</th><th>Aksi</th></tr>
+    </thead>
+    <tbody>
+      <% rows.forEach((row) => { %>
+        <tr>
+          <td><%= row.username %></td>
+          <td><%= row.nama %></td>
+          <td><%= row.email || '-' %></td>
+          <td><%= row.daftar_role || '-' %></td>
+          <td><span class="badge bg-<%= row.status === 'aktif' ? 'success' : 'secondary' %>"><%= row.status %></span></td>
+          <td class="text-nowrap">
+            <% if (can('user.assign_role')) { %>
+              <a class="btn btn-sm btn-outline-info" href="/users/<%= row.id %>/roles">Tetapkan Role</a>
+            <% } %>
+            <% if (can('user.update')) { %>
+              <a class="btn btn-sm btn-outline-primary" href="/users/<%= row.id %>/edit">Ubah</a>
+            <% } %>
+            <% if (can('user.delete')) { %>
+              <form class="d-inline" action="/users/<%= row.id %>/delete" method="post" data-confirm="Hapus user <%= row.username %>?">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/footer') %>

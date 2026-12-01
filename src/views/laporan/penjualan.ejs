@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3"><%= title %></h1>
+<%- include('filter', { jenis, awal, akhir }) %>
+
+<div class="card mb-3">
+  <div class="card-body d-flex justify-content-between">
+    <span class="text-muted"><%= rows.length %> transaksi</span>
+    <strong><%= summary.label %>: <%= summary.nilai %></strong>
+  </div>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover bg-white">
+    <thead>
+      <tr><th>No. Faktur</th><th>Tanggal</th><th>Pelanggan</th><th>Kasir</th><th>Metode</th><th>Diskon</th><th>Pajak</th><th>Grand Total</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      <% rows.forEach((row) => { %>
+        <tr>
+          <td><%= row.no_faktur %></td>
+          <td><%= row.tanggal %></td>
+          <td><%= row.nama_pelanggan %></td>
+          <td><%= row.nama_user %></td>
+          <td><%= row.metode_bayar %></td>
+          <td><%= formatRupiah(row.diskon) %></td>
+          <td><%= formatRupiah(row.pajak) %></td>
+          <td><%= formatRupiah(row.grand_total) %></td>
+          <td><%= row.status %></td>
+        </tr>
+      <% }); %>
+      <% if (!rows.length) { %>
+        <tr><td colspan="9" class="text-center text-muted py-4">Tidak ada data pada periode ini.</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/footer') %>

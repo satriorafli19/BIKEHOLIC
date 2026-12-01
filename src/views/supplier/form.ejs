@@ -1,0 +1,37 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3"><%= title %></h1>
+<form action="<%= action %>" method="post">
+  <div class="card">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="kode_supplier">Kode Supplier</label>
+          <input class="form-control" id="kode_supplier" name="kode_supplier" value="<%= item.kode_supplier || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="nama">Nama</label>
+          <input class="form-control" id="nama" name="nama" value="<%= item.nama || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="telepon">Telepon</label>
+          <input class="form-control" id="telepon" name="telepon" value="<%= item.telepon || '' %>">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="email">Email</label>
+          <input class="form-control" id="email" name="email" type="email" value="<%= item.email || '' %>">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="alamat">Alamat</label>
+          <input class="form-control" id="alamat" name="alamat" value="<%= item.alamat || '' %>">
+        </div>
+      </div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+      <a class="btn btn-secondary btn-sm" href="/supplier">Batal</a>
+    </div>
+  </div>
+</form>
+<%- include('../partials/footer') %>

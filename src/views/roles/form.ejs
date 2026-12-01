@@ -1,0 +1,29 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3"><%= title %></h1>
+<form action="<%= action %>" method="post">
+  <div class="card">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="kode">Kode Role</label>
+          <input class="form-control" id="kode" name="kode" value="<%= item.kode || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="nama">Nama</label>
+          <input class="form-control" id="nama" name="nama" value="<%= item.nama || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="deskripsi">Deskripsi</label>
+          <input class="form-control" id="deskripsi" name="deskripsi" value="<%= item.deskripsi || '' %>">
+        </div>
+      </div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+      <a class="btn btn-secondary btn-sm" href="/roles">Batal</a>
+    </div>
+  </div>
+</form>
+<%- include('../partials/footer') %>

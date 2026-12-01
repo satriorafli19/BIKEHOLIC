@@ -1,0 +1,64 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Data Penjualan</h1>
+  <% if (can('penjualan.create')) { %>
+    <a class="btn btn-primary btn-sm" href="/penjualan/create">Tambah Penjualan</a>
+  <% } %>
+</div>
+
+<div class="filter-bar">
+  <form class="d-flex gap-2" action="/penjualan" method="get">
+    <input class="form-control form-control-sm" type="search" name="q" value="<%= search %>" placeholder="Cari no. faktur, pelanggan, atau kasir">
+    <button class="btn btn-outline-secondary btn-sm" type="submit">Cari</button>
+  </form>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover bg-white">
+    <thead>
+      <tr><th>No. Faktur</th><th>Tanggal</th><th>Pelanggan</th><th>Metode</th><th>Grand Total</th><th>Status</th><th>Aksi</th></tr>
+    </thead>
+    <tbody>
+      <% rows.forEach((row) => { %>
+        <tr>
+          <td><%= row.no_faktur %></td>
+          <td><%= row.tanggal %></td>
+          <td><%= row.nama_pelanggan %></td>
+          <td><%= row.metode_bayar %></td>
+          <td><%= formatRupiah(row.grand_total) %></td>
+          <td>
+            <% const warna = row.status === 'batal' ? 'danger' : row.status === 'cicilan' || row.status === 'menunggu' ? 'warning' : 'success'; %>
+            <span class="badge bg-<%= warna %>"><%= row.status %></span>
+          </td>
+          <td class="text-nowrap">
+            <% if (can('pembayaran.create') && row.metode_bayar === 'qr' && row.status === 'menunggu') { %>
+              <form class="d-inline" action="/pembayaran/qr" method="post">
+                <input type="hidden" name="modul" value="penjualan">
+                <input type="hidden" name="id_transaksi" value="<%= row.id %>">
+                <button class="btn btn-sm btn-outline-success" type="submit">Buat QR</button>
+              </form>
+            <% } %>
+            <% if (can('pembayaran.view') && row.metode_bayar === 'qr') { %>
+              <a class="btn btn-sm btn-outline-primary" href="/pembayaran/transaksi/penjualan/<%= row.id %>">Lihat QR</a>
+            <% } %>
+            <% if (can('penjualan.update') && row.status !== 'batal') { %>
+              <a class="btn btn-sm btn-outline-primary" href="/penjualan/<%= row.id %>/edit">Ubah</a>
+            <% } %>
+            <% if (can('penjualan.delete') && row.status !== 'batal') { %>
+              <form class="d-inline" action="/penjualan/<%= row.id %>/cancel" method="post" data-confirm="Batalkan penjualan <%= row.no_faktur %>? Stok akan dikembalikan.">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Batalkan</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }); %>
+      <% if (!rows.length) { %>
+        <tr><td colspan="7" class="text-center text-muted py-4">Belum ada data penjualan.</td></tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pagination', { page, pages, search, baseUrl: '/penjualan' }) %>
+<%- include('../partials/footer') %>

@@ -1,0 +1,85 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<div class="greeting">
+  <div>
+    <h1>Selamat datang, <span class="brand-gradient"><%= user.nama %></span></h1>
+    <p><i class="bi bi-calendar3 me-1"></i> Ringkasan sistem penjualan sepeda motor &middot; <%= today %></p>
+  </div>
+  <span class="greeting-badge"><i class="bi bi-patch-check me-1"></i> Akses RBAC aktif</span>
+</div>
+
+<div class="row g-3">
+  <% if (can('motor.view')) { %>
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card">
+        <div class="card-body">
+          <span class="stat-icon"><i class="bi bi-tools"></i></span>
+          <div class="stat-label">Total Motor</div>
+          <div class="display-6"><%= formatAngka(ringkasan.totalMotor) %></div>
+          <div class="stat-foot">Jenis motor terdaftar</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card">
+        <div class="card-body">
+          <span class="stat-icon"><i class="bi bi-box-seam"></i></span>
+          <div class="stat-label">Stok Tersedia</div>
+          <div class="display-6"><%= formatAngka(ringkasan.totalStok) %></div>
+          <div class="stat-foot">Unit siap dijual</div>
+        </div>
+      </div>
+    </div>
+  <% } %>
+  <% if (can('penjualan.view')) { %>
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card">
+        <div class="card-body">
+          <span class="stat-icon"><i class="bi bi-cart-check"></i></span>
+          <div class="stat-label">Total Penjualan</div>
+          <div class="display-6"><%= formatAngka(ringkasan.totalPenjualan) %></div>
+          <div class="stat-foot">Transaksi berhasil</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card stat-card">
+        <div class="card-body">
+          <span class="stat-icon"><i class="bi bi-cash-stack"></i></span>
+          <div class="stat-label">Omzet</div>
+          <div class="h4"><%= formatRupiah(ringkasan.omzet) %></div>
+          <div class="stat-foot">Total penjualan aktif</div>
+        </div>
+      </div>
+    </div>
+  <% } %>
+  <% if (can('angsuran.view')) { %>
+    <div class="col-12 col-lg-4">
+      <div class="card stat-card">
+        <div class="card-body">
+          <span class="stat-icon"><i class="bi bi-hourglass-split"></i></span>
+          <div class="stat-label">Angsuran Belum Lunas</div>
+          <div class="display-6"><%= formatAngka(ringkasan.totalAngsuranBelum) %></div>
+          <div class="stat-foot"><%= formatRupiah(ringkasan.nominalBelum) %> masih tertagih</div>
+        </div>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<% if (can('laporan.view')) { %>
+  <div class="card mt-4">
+    <div class="card-body">
+      <h2 class="h5 mb-1"><i class="bi bi-lightning-charge me-2 brand-gradient"></i>Akses Cepat Laporan</h2>
+      <p class="text-muted small mb-3">Lihat dan ekspor ringkasan bisnis Anda.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="quick-card" href="/laporan/penjualan"><i class="bi bi-bar-chart-line"></i> Laporan Penjualan</a>
+        <a class="quick-card" href="/laporan/stok"><i class="bi bi-box-seam"></i> Laporan Stok</a>
+        <a class="quick-card" href="/laporan/angsuran"><i class="bi bi-list-check"></i> Laporan Angsuran</a>
+      </div>
+    </div>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

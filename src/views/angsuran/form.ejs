@@ -1,0 +1,51 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3"><%= title %></h1>
+<form action="<%= action %>" method="post">
+  <div class="card">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="id_penjualan">Penjualan Kredit</label>
+          <select class="form-select" id="id_penjualan" name="id_penjualan" required>
+            <option value="">Pilih penjualan</option>
+            <% penjualanKredit.forEach((sale) => { %>
+              <option value="<%= sale.id %>" <%= Number(item.id_penjualan) === sale.id ? 'selected' : '' %>>
+                <%= sale.no_faktur %> - sisa <%= formatRupiah(Number(sale.grand_total) - Number(sale.dp)) %>
+              </option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="angsuran_ke">Angsuran Ke</label>
+          <input class="form-control" id="angsuran_ke" name="angsuran_ke" type="number" min="1" value="<%= item.angsuran_ke || 1 %>" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="jumlah">Jumlah</label>
+          <input class="form-control" id="jumlah" name="jumlah" type="number" min="0" step="0.01" value="<%= item.jumlah || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="tanggal_jatuh_tempo">Tanggal Jatuh Tempo</label>
+          <input class="form-control" id="tanggal_jatuh_tempo" name="tanggal_jatuh_tempo" type="date" value="<%= item.tanggal_jatuh_tempo || today %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="status_bayar">Status Bayar</label>
+          <select class="form-select" id="status_bayar" name="status_bayar" required>
+            <option value="belum" <%= item.status_bayar !== 'lunas' ? 'selected' : '' %>>belum</option>
+            <option value="lunas" <%= item.status_bayar === 'lunas' ? 'selected' : '' %>>lunas</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="tanggal_bayar">Tanggal Bayar</label>
+          <input class="form-control" id="tanggal_bayar" name="tanggal_bayar" type="date" value="<%= item.tanggal_bayar || '' %>" placeholder="Isi bila lunas">
+        </div>
+      </div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+      <a class="btn btn-secondary btn-sm" href="/angsuran">Batal</a>
+    </div>
+  </div>
+</form>
+<%- include('../partials/footer') %>

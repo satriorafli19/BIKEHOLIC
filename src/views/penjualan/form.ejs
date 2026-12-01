@@ -1,0 +1,104 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3"><%= title %></h1>
+<form action="<%= action %>" method="post">
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="id_pelanggan">Pelanggan</label>
+          <select class="form-select" id="id_pelanggan" name="id_pelanggan" required>
+            <option value="">Pilih pelanggan</option>
+            <% pelanggan.forEach((customer) => { %>
+              <option value="<%= customer.id %>" <%= Number(item.id_pelanggan) === customer.id ? 'selected' : '' %>><%= customer.nama %> - <%= customer.kode_pelanggan %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="tanggal">Tanggal</label>
+          <input class="form-control" id="tanggal" name="tanggal" type="date" value="<%= item.tanggal || today %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Metode Bayar</label>
+          <div class="d-flex gap-3 mt-2">
+            <div class="form-check">
+              <input class="form-check-input" id="tunai" name="metode_bayar" type="radio" value="tunai" <%= item.metode_bayar === 'kredit' || item.metode_bayar === 'qr' ? '' : 'checked' %> required>
+              <label class="form-check-label" for="tunai">Tunai</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" id="kredit" name="metode_bayar" type="radio" value="kredit" <%= item.metode_bayar === 'kredit' ? 'checked' : '' %>>
+              <label class="form-check-label" for="kredit">Kredit</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" id="qr" name="metode_bayar" type="radio" value="qr" <%= item.metode_bayar === 'qr' ? 'checked' : '' %>>
+              <label class="form-check-label" for="qr">QR</label>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3" data-qr-hide>
+          <label class="form-label" for="dp">DP</label>
+          <input class="form-control" id="dp" name="dp" type="number" min="0" step="0.01" value="<%= item.dp || 0 %>">
+        </div>
+        <div class="col-md-3" data-qr-hide>
+          <label class="form-label" for="tenor_bulan">Tenor (bulan)</label>
+          <input class="form-control" id="tenor_bulan" name="tenor_bulan" type="number" min="1" max="120" value="<%= item.tenor_bulan || '' %>" placeholder="Isi bila kredit">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="diskon">Diskon</label>
+          <input class="form-control" id="diskon" name="diskon" type="number" min="0" step="0.01" value="<%= item.diskon || 0 %>" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="pajak">Pajak</label>
+          <input class="form-control" id="pajak" name="pajak" type="number" min="0" step="0.01" value="<%= item.pajak || 0 %>" required>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="keterangan">Keterangan</label>
+          <input class="form-control" id="keterangan" name="keterangan" value="<%= item.keterangan || '' %>">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span class="fw-semibold">Detail Penjualan</span>
+      <button class="btn btn-sm btn-outline-primary" type="button" data-add-row="#detail-penjualan">Tambah Baris</button>
+    </div>
+    <div class="card-body p-0 table-responsive">
+      <table class="table table-sm mb-0" id="detail-penjualan">
+        <thead>
+          <tr><th style="width:35%">Motor</th><th style="width:12%">Qty</th><th style="width:20%">Harga Jual</th><th style="width:23%">Subtotal</th><th>Aksi</th></tr>
+        </thead>
+        <tbody>
+          <% details.forEach((detail) => { %>
+            <tr>
+              <td><%- include('baris', { row: detail, motors }) %></td>
+              <td><input class="form-control form-control-sm" name="qty[]" type="number" min="1" value="<%= detail.qty %>" required></td>
+              <td><input class="form-control form-control-sm" name="harga_jual[]" type="number" min="0" step="0.01" value="<%= detail.harga_jual %>" required></td>
+              <td><%= formatRupiah(detail.subtotal || 0) %></td>
+              <td><button class="btn btn-sm btn-outline-danger" type="button" data-remove-row>Hapus</button></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer">
+      <p class="small text-muted mb-2">Grand total dihitung otomatis dari subtotal, diskon, dan pajak. Jadwal angsuran dibuat otomatis bila metode kredit. Metode QR menunggu konfirmasi pembayaran.</p>
+      <button class="btn btn-primary btn-sm" type="submit">Simpan Penjualan</button>
+      <a class="btn btn-secondary btn-sm" href="/penjualan">Batal</a>
+    </div>
+  </div>
+</form>
+
+<template id="detail-penjualan-template">
+  <tr>
+    <td><%- include('baris', { row: {}, motors }) %></td>
+    <td><input class="form-control form-control-sm" name="qty[]" type="number" min="1" value="1" required></td>
+    <td><input class="form-control form-control-sm" name="harga_jual[]" type="number" min="0" step="0.01" value="0" required></td>
+    <td>-</td>
+    <td><button class="btn btn-sm btn-outline-danger" type="button" data-remove-row>Hapus</button></td>
+  </tr>
+</template>
+
+<%- include('../partials/footer') %>

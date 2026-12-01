@@ -1,0 +1,49 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3"><%= title %></h1>
+<form action="<%= action %>" method="post">
+  <div class="card">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="kode_pelanggan">Kode Pelanggan</label>
+          <input class="form-control" id="kode_pelanggan" name="kode_pelanggan" value="<%= item.kode_pelanggan || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="nama">Nama</label>
+          <input class="form-control" id="nama" name="nama" value="<%= item.nama || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="telepon">Telepon</label>
+          <input class="form-control" id="telepon" name="telepon" value="<%= item.telepon || '' %>">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="email">Email</label>
+          <input class="form-control" id="email" name="email" type="email" value="<%= item.email || '' %>">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="no_ktp">No. KTP</label>
+          <input class="form-control" id="no_ktp" name="no_ktp" value="<%= item.no_ktp || '' %>">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="jenis_kelamin">Jenis Kelamin</label>
+          <select class="form-select" id="jenis_kelamin" name="jenis_kelamin">
+            <option value="">Pilih</option>
+            <option value="L" <%= item.jenis_kelamin === 'L' ? 'selected' : '' %>>L</option>
+            <option value="P" <%= item.jenis_kelamin === 'P' ? 'selected' : '' %>>P</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="alamat">Alamat</label>
+          <textarea class="form-control" id="alamat" name="alamat" rows="2"><%= item.alamat || '' %></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+      <a class="btn btn-secondary btn-sm" href="/pelanggan">Batal</a>
+    </div>
+  </div>
+</form>
+<%- include('../partials/footer') %>

@@ -1,0 +1,80 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3"><%= title %></h1>
+<form action="<%= action %>" method="post" enctype="multipart/form-data">
+  <div class="card">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="kode_motor">Kode Motor</label>
+          <input class="form-control" id="kode_motor" name="kode_motor" value="<%= item.kode_motor || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="id_supplier">Supplier</label>
+          <select class="form-select" id="id_supplier" name="id_supplier" required>
+            <option value="">Pilih supplier</option>
+            <% suppliers.forEach((supplier) => { %>
+              <option value="<%= supplier.id %>" <%= Number(item.id_supplier) === supplier.id ? 'selected' : '' %>><%= supplier.nama %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status" required>
+            <option value="tersedia" <%= item.status === 'tersedia' ? 'selected' : '' %>>tersedia</option>
+            <option value="terjual" <%= item.status === 'terjual' ? 'selected' : '' %>>terjual</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="merk">Merk</label>
+          <input class="form-control" id="merk" name="merk" value="<%= item.merk || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="tipe">Tipe</label>
+          <input class="form-control" id="tipe" name="tipe" value="<%= item.tipe || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="warna">Warna</label>
+          <input class="form-control" id="warna" name="warna" value="<%= item.warna || '' %>">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="tahun">Tahun</label>
+          <input class="form-control" id="tahun" name="tahun" type="number" min="1900" max="2100" value="<%= item.tahun || '' %>" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="no_mesin">No. Mesin</label>
+          <input class="form-control" id="no_mesin" name="no_mesin" value="<%= item.no_mesin || '' %>" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="no_rangka">No. Rangka</label>
+          <input class="form-control" id="no_rangka" name="no_rangka" value="<%= item.no_rangka || '' %>" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="stok">Stok</label>
+          <input class="form-control" id="stok" name="stok" type="number" min="0" value="<%= item.stok !== undefined ? item.stok : 0 %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="harga_beli">Harga Beli</label>
+          <input class="form-control" id="harga_beli" name="harga_beli" type="number" min="0" step="0.01" value="<%= item.harga_beli || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="harga_jual">Harga Jual</label>
+          <input class="form-control" id="harga_jual" name="harga_jual" type="number" min="0" step="0.01" value="<%= item.harga_jual || '' %>" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="gambar">Gambar Motor</label>
+          <input class="form-control" id="gambar" name="gambar" type="file" accept="image/*">
+          <% if (item.gambar) { %>
+            <img src="<%= item.gambar %>" alt="Gambar saat ini" width="80" class="mt-2 rounded">
+          <% } %>
+        </div>
+      </div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+      <a class="btn btn-secondary btn-sm" href="/motor">Batal</a>
+    </div>
+  </div>
+</form>
+<%- include('../partials/footer') %>

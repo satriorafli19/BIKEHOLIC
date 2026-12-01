@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<%- include('../partials/flash') %>
+
+<h1 class="h3 mb-3">Tetapkan Role: <%= user.nama %></h1>
+<form action="/users/<%= user.id %>/roles" method="post">
+  <div class="card">
+    <div class="card-body">
+      <% allRoles.forEach((role) => { %>
+        <div class="form-check mb-2">
+          <input class="form-check-input" id="role-<%= role.id %>" name="role_ids" type="checkbox" value="<%= role.id %>" <%= selected.includes(role.id) ? 'checked' : '' %>>
+          <label class="form-check-label" for="role-<%= role.id %>">
+            <strong><%= role.nama %></strong> (<code><%= role.kode %></code>)
+            <span class="d-block text-muted small"><%= role.deskripsi || '' %></span>
+          </label>
+        </div>
+      <% }); %>
+      <% if (!allRoles.length) { %>
+        <p class="text-muted mb-0">Belum ada role. Silakan buat role terlebih dahulu.</p>
+      <% } %>
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <button class="btn btn-primary btn-sm" type="submit">Simpan Role</button>
+      <a class="btn btn-secondary btn-sm" href="/users">Batal</a>
+    </div>
+  </div>
+</form>
+<%- include('../partials/footer') %>
