@@ -10,14 +10,17 @@ const pool = mysql.createPool({
   ssl: db.ssl,
   enableKeepAlive: true,
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: Number(process.env.DB_POOL_LIMIT || 3),
+  maxIdle: 1,
+  idleTimeout: 60000,
+  connectTimeout: 10000,
   queueLimit: 0,
   namedPlaceholders: false,
   dateStrings: true
 });
 
 async function query(sql, params = []) {
-  const [rows] = await pool.execute(sql, params);
+  const [rows] = await pool.query(sql, params);
   return rows;
 }
 

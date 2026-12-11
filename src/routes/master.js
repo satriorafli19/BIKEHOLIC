@@ -1,7 +1,10 @@
 const router = require('express').Router();
 const controller = require('../controllers/masterController');
+const motorImage = require('../controllers/motorImageController');
 const { permission } = require('../middlewares/permission');
 const { upload } = require('../middlewares/upload');
+
+router.get('/motor/:id/gambar', permission('motor.view'), motorImage.image);
 
 for (const [entity, actions] of Object.entries(controller)) {
   router.get(`/${entity}`, permission(`${entity}.view`), actions.index);

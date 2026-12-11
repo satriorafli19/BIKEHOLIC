@@ -34,14 +34,39 @@
           </td>
           <td class="text-nowrap">
             <% if (can('pembayaran.create') && row.metode_bayar === 'qr' && row.status === 'menunggu') { %>
-              <form class="d-inline" action="/pembayaran/qr" method="post">
-                <input type="hidden" name="modul" value="penjualan">
-                <input type="hidden" name="id_transaksi" value="<%= row.id %>">
-                <button class="btn btn-sm btn-outline-success" type="submit">Buat QR</button>
-              </form>
+              <% if (qrMode === 'midtrans') { %>
+                <div class="btn-group btn-group-sm">
+                  <button class="btn btn-outline-success dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Bayar</button>
+                  <ul class="dropdown-menu">
+                    <li>
+                      <form action="/pembayaran/qr" method="post">
+                        <input type="hidden" name="modul" value="penjualan">
+                        <input type="hidden" name="id_transaksi" value="<%= row.id %>">
+                        <input type="hidden" name="metode" value="qris">
+                        <button class="dropdown-item" type="submit">QRIS (scan DANA/m-banking)</button>
+                      </form>
+                    </li>
+                    <li>
+                      <form action="/pembayaran/qr" method="post">
+                        <input type="hidden" name="modul" value="penjualan">
+                        <input type="hidden" name="id_transaksi" value="<%= row.id %>">
+                        <input type="hidden" name="metode" value="snap">
+                        <button class="dropdown-item" type="submit">Metode lain (VA, GoPay, dll)</button>
+                      </form>
+                    </li>
+                  </ul>
+                </div>
+              <% } else { %>
+                <form class="d-inline" action="/pembayaran/qr" method="post">
+                  <input type="hidden" name="modul" value="penjualan">
+                  <input type="hidden" name="id_transaksi" value="<%= row.id %>">
+                  <input type="hidden" name="metode" value="lokal">
+                  <button class="btn btn-sm btn-outline-success" type="submit">Buat QR</button>
+                </form>
+              <% } %>
             <% } %>
             <% if (can('pembayaran.view') && row.metode_bayar === 'qr') { %>
-              <a class="btn btn-sm btn-outline-primary" href="/pembayaran/transaksi/penjualan/<%= row.id %>">Lihat QR</a>
+              <a class="btn btn-sm btn-outline-primary" href="/pembayaran/transaksi/penjualan/<%= row.id %>">Lihat Pembayaran</a>
             <% } %>
             <% if (can('penjualan.update') && row.status !== 'batal') { %>
               <a class="btn btn-sm btn-outline-primary" href="/penjualan/<%= row.id %>/edit">Ubah</a>

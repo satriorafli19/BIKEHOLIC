@@ -789,6 +789,30 @@ a {
   padding: 2px 7px;
 }
 
+.captcha-row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.captcha-image {
+  background: #f8f9fa;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  height: 50px;
+  object-fit: contain;
+  width: 170px;
+}
+
+.captcha-row .btn {
+  align-items: center;
+  display: inline-flex;
+  height: 50px;
+  justify-content: center;
+  width: 50px;
+}
+
 .empty-state {
   color: var(--muted);
   font-size: .86rem;

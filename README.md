@@ -24,7 +24,7 @@ Aplikasi web untuk mengelola penjualan sepeda motor yang dibuat sebagai tugas ma
 | Autentikasi | `express-session` dan `bcryptjs` |
 | Konfigurasi | File `.env` |
 | Upload gambar | `multer` |
-| QR code | `qrcode` untuk QR lokal; Midtrans QRIS dinamis untuk pembayaran sungguhan |
+| Pembayaran | `qrcode` untuk QR lokal; Midtrans QRIS langsung + Snap untuk semua metode (VA, e-wallet, QRIS, gerai, kartu) |
 | Quality check | ESLint |
 | Script dev | `nodemon` |
 
@@ -107,13 +107,16 @@ APLIKASI PEMWEB 2/
    DB_SSL_CA=
     SESSION_SECRET=ganti-dengan-kunci-rahasia-yang-panjang-dan-unik
     QR_MODE=midtrans
+    MIDTRANS_CLIENT_KEY=
     MIDTRANS_SERVER_KEY=
     MIDTRANS_MERCHANT_ID=
     MIDTRANS_SIGNATURE_SECRET_KEY=
     MIDTRANS_IS_PRODUCTION=false
+    PUBLIC_BASE_URL=http://localhost:3000
+    MIDTRANS_ENABLED_PAYMENTS=
     ```
 
-    `QR_MODE=lokal` memakai QR simulasi dan konfirmasi manual. Set `QR_MODE=midtrans` serta isi kredensial Midtrans untuk QRIS. Gunakan kredensial **Sandbox** saat development: Server Key berawalan `SB-Mid-server-`; awalan `Mid-server-` adalah Production. Sejak 28 Oktober 2026, notifikasi diverifikasi dengan `MIDTRANS_SIGNATURE_SECRET_KEY` memakai rumus `SHA512(order_id + status_code + gross_amount + Signature Secret Key)`, bukan lagi Server Key. Aplikasi masih menerima Server Key sebagai fallback untuk akun yang dibuat sebelum tanggal tersebut. Set `MIDTRANS_IS_PRODUCTION=true` hanya bila memakai kredensial production; sandbox tidak dapat menerima pembayaran DANA sungguhan. Daftarkan URL publik `POST /pembayaran/webhook/qris` di **Settings → Configuration → Payment Notification URL** agar status lunas diperbarui otomatis; untuk localhost gunakan tunnel HTTPS.
+    `QR_MODE=lokal` memakai QR simulasi dan konfirmasi manual. Set `QR_MODE=midtrans` serta isi kredensial Midtrans untuk **QRIS langsung + Snap (semua metode)**. Gunakan kredensial **Sandbox** saat development: Server Key berawalan `SB-Mid-server-`; awalan `Mid-server-` adalah Production. **Client Key** aman ditaruh di frontend (dipakai Snap.js), sedangkan **Server Key** dan **Signature Secret Key** hanya boleh di server. Sejak 28 Oktober 2026, notifikasi diverifikasi dengan `MIDTRANS_SIGNATURE_SECRET_KEY` memakai rumus `SHA512(order_id + status_code + gross_amount + Signature Secret Key)`, bukan lagi Server Key; aplikasi tetap menerima Server Key sebagai fallback. Set `MIDTRANS_IS_PRODUCTION=true` hanya bila memakai kredensial production. `MIDTRANS_ENABLED_PAYMENTS` boleh dikosongkan agar Snap mengikuti kanal yang aktif di **Settings → Snap Preferences**; isi daftar dipisah koma (mis. `qris,gopay,bca_va,bni_va,bri_va,echannel,alfamart,credit_card`) untuk memaksa metode tertentu. `PUBLIC_BASE_URL` dipakai untuk callback Snap dan boleh diisi URL tunnel saat lokal. Daftarkan URL publik `POST /pembayaran/webhook/qris` (alias `POST /pembayaran/webhook/midtrans`) di **Settings → Configuration → Payment Notification URL** agar status lunas diperbarui otomatis; untuk localhost gunakan tunnel HTTPS (`ngrok http 3000` atau `cloudflared tunnel --url http://localhost:3000`).
 
 5. Siapkan struktur dan data demo database:
 
@@ -163,7 +166,7 @@ Seluruh password sudah di-hash bcrypt di `database/seed.sql`.
 | RBAC | Matriks hak akses, assignment role, audit log, middleware permission per request |
 | Pembelian | Tambah, lihat, ubah, batalkan pembelian; penambahan stok transaksional; status bayar dan tombol Bayar QR |
 | Penjualan | Tambah, lihat, ubah, batalkan penjualan; pengecekan dan pengurangan stok; metode bayar `qr` |
-| Pembayaran QR | Buat QR lokal atau QRIS Midtrans untuk pembelian/penjualan, lihat daftar QR, buka detail QR langsung dari transaksi, konfirmasi manual QR lokal dengan kode 8 karakter, dan terima status QRIS otomatis lewat webhook Midtrans |
+| Pembayaran QR | Buat pembayaran untuk pembelian/penjualan: QR lokal (simulasi), QRIS Midtrans langsung (scan DANA/m-banking), atau Snap Midtrans dengan semua metode (BCA/BNI/BRI/Mandiri/Permata VA, GoPay, ShopeePay, QRIS, Alfamart/Indomaret, kartu kredit). Lihat daftar & detail, konfirmasi manual QR lokal, cek status, dan terima status lunas otomatis lewat webhook Midtrans |
 | Angsuran | Tambah, lihat, ubah, hapus angsuran; tandai lunas lewat `/angsuran/:id/paid` |
 | Laporan | Laporan penjualan, stok, dan angsuran dengan filter periode serta ekspor CSV |
 
@@ -221,6 +224,6 @@ Alur otorisasi: session diverifikasi oleh middleware auth, lalu middleware `perm
 7. Gambar motor disimpan di `src/public/uploads`.
 8. Perubahan kode sebaiknya diikuti dengan `npm run lint` sebelum dijalankan.
 9. Tampilan memakai palet hitam, biru, dan ungu dengan kartu kaca, sidebar gelap, serta dukungan layar kecil melalui tombol menu pada navbar.
-10. QR lokal adalah simulasi tanpa gateway: aktif 30 menit, dikonfirmasi manual dengan kode konfirmasi, dan status transaksi pulih otomatis bila QR batal atau kedaluwarsa. QRIS Midtrans memakai gateway sungguhan dan tidak memakai konfirmasi manual.
-11. Untuk database yang sudah ada, `npm run db:setup` menjalankan `database/migrate_qr.sql` dan `database/migrate_qr_gateway.sql` sehingga tabel QR, kolom status pembayaran, kolom gateway, perubahan enum, index transaksi gateway, dan permission QR ditambahkan tanpa menghapus data.
+10. QR lokal adalah simulasi tanpa gateway: aktif 30 menit, dikonfirmasi manual dengan kode konfirmasi, dan status transaksi pulih otomatis bila QR batal atau kedaluwarsa. QRIS Midtrans memakai gateway sungguhan dan tidak memakai konfirmasi manual. Snap Midtrans menampilkan semua metode pembayaran dalam popup (VA, e-wallet, QRIS, gerai, kartu) dan diverifikasi lewat webhook yang sama.
+11. Untuk database yang sudah ada, `npm run db:setup` menjalankan `database/migrate_qr.sql`, `database/migrate_qr_gateway.sql`, dan `database/migrate_pembayaran_metode.sql` sehingga tabel QR, kolom status pembayaran, kolom gateway, kolom metode/Snap, perubahan enum, index, dan permission QR ditambahkan tanpa menghapus data.
 12. Sandbox Midtrans hanya untuk uji alur webhook; untuk menerima pembayaran DANA sungguhan, gunakan kredensial Midtrans production dengan QRIS aktif dan daftarkan webhook publik HTTPS. Karena akun baru memakai Signature Secret Key yang berbeda dari Server Key, isi `MIDTRANS_SIGNATURE_SECRET_KEY` agar verifikasi notifikasi tidak ditolak.

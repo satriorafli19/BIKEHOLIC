@@ -81,10 +81,18 @@ async function invalidateQr(modul, idTransaksi, connection) {
   }
 }
 
-function createQrPayment(modul, idTransaksi, sumber = 'lokal') {
+const METODE = {
+  lokal: 'lokal',
+  qris: 'midtrans',
+  snap: 'snap'
+};
+
+function createPayment(modul, idTransaksi, metode = 'qris') {
   return withTransaction(async (connection) => {
-    if (!['lokal', 'midtrans'].includes(sumber)) fail('Sumber pembayaran tidak valid.');
-    if (sumber === 'midtrans' && !midtrans.isConfigured()) fail('Midtrans belum dikonfigurasi.');
+    const sumber = METODE[metode];
+    if (!sumber) fail('Metode pembayaran tidak valid.');
+    if (sumber !== 'lokal' && !midtrans.isConfigured()) fail('Midtrans belum dikonfigurasi.');
+    if (sumber === 'snap' && !midtrans.isSnapConfigured()) fail('Midtrans Snap belum dikonfigurasi.');
     const { table, kolomNominal } = meta(modul);
     const [rows] = await connection.execute(`SELECT * FROM ${table} WHERE id = ? FOR UPDATE`, [idTransaksi]);
     const header = rows[0];
@@ -106,9 +114,9 @@ function createQrPayment(modul, idTransaksi, sumber = 'lokal') {
 
     const [result] = await connection.execute(
       `INSERT INTO pembayaran_qr
-        (no_faktur, modul, id_transaksi, jumlah, token, payload, status, status_sebelumnya, expired_at, sumber)
-       VALUES (?, ?, ?, ?, ?, ?, 'menunggu', ?, ?, ?)`,
-      [noFaktur, modul, idTransaksi, jumlah, token, payload, statusSebelumnya, expiredAt, sumber]
+        (no_faktur, modul, id_transaksi, jumlah, token, payload, status, status_sebelumnya, expired_at, sumber, metode)
+       VALUES (?, ?, ?, ?, ?, ?, 'menunggu', ?, ?, ?, ?)`,
+      [noFaktur, modul, idTransaksi, jumlah, token, payload, statusSebelumnya, expiredAt, sumber, metode]
     );
     const id = result.insertId;
 
@@ -116,8 +124,15 @@ function createQrPayment(modul, idTransaksi, sumber = 'lokal') {
       const charge = await midtrans.createQrisCharge(noFaktur, jumlah);
       if (!charge.transactionId) fail('Midtrans tidak mengembalikan ID transaksi.');
       await connection.execute(
-        'UPDATE pembayaran_qr SET gateway_transaction_id = ?, gateway_status = ? WHERE id = ?',
+        "UPDATE pembayaran_qr SET gateway_transaction_id = ?, gateway_status = ?, payment_type = 'qris' WHERE id = ?",
         [charge.transactionId, charge.transactionStatus, id]
+      );
+    } else if (sumber === 'snap') {
+      const snap = await midtrans.createSnapTransaction(noFaktur, jumlah, id);
+      if (!snap.token) fail('Midtrans tidak mengembalikan token Snap.');
+      await connection.execute(
+        'UPDATE pembayaran_qr SET snap_token = ?, snap_redirect_url = ? WHERE id = ?',
+        [snap.token, snap.redirectUrl, id]
       );
     }
 
@@ -137,7 +152,7 @@ function confirmQrPayment(id, userId, kode) {
     if (!qr) fail('Pembayaran QR tidak ditemukan.');
     if (qr.status === 'lunas') fail('Pembayaran ini sudah dikonfirmasi.');
     if (qr.status !== 'menunggu') fail('QR pembayaran tidak aktif.');
-    if (qr.sumber === 'midtrans') fail('QRIS Midtrans dikonfirmasi otomatis melalui webhook.');
+    if (qr.sumber !== 'lokal') fail('Pembayaran gateway dikonfirmasi otomatis melalui webhook Midtrans.');
 
     const kodeKonfirmasi = text(kode).toUpperCase();
     const token = String(qr.token).toUpperCase();
@@ -164,6 +179,20 @@ function confirmQrPayment(id, userId, kode) {
   });
 }
 
+function paymentDetails(notifikasi) {
+  const va = Array.isArray(notifikasi.va_numbers) && notifikasi.va_numbers[0] ? notifikasi.va_numbers[0] : {};
+  return {
+    transactionId: notifikasi.transaction_id ? String(notifikasi.transaction_id) : null,
+    paymentType: notifikasi.payment_type ? String(notifikasi.payment_type) : null,
+    paymentName: va.bank || notifikasi.store || notifikasi.bank || null,
+    vaNumber: va.va_number || notifikasi.permata_va_number || null,
+    billerCode: notifikasi.biller_code || null,
+    billKey: notifikasi.bill_key || null,
+    deeplinkUrl: notifikasi.deeplink_url || null,
+    paymentCode: notifikasi.payment_code || null
+  };
+}
+
 function applyGatewayStatus(notifikasi) {
   return withTransaction(async (connection) => {
     const statusGateway = String(notifikasi.transaction_status || '').toLowerCase();
@@ -176,13 +205,45 @@ function applyGatewayStatus(notifikasi) {
     );
     const qr = rows[0];
     if (!qr) fail('Transaksi QR Midtrans tidak ditemukan.');
-    if (qr.sumber !== 'midtrans') fail('QR ini bukan pembayaran Midtrans.');
+    if (!['midtrans', 'snap'].includes(qr.sumber)) fail('QR ini bukan pembayaran Midtrans.');
     if (notifikasi.gross_amount && Math.round(Number(notifikasi.gross_amount)) !== Math.round(Number(qr.jumlah))) {
       fail('Nominal notifikasi Midtrans tidak sesuai.');
     }
 
-    const lunas = ['settlement', 'capture', 'success'].includes(statusGateway);
+    const detail = paymentDetails(notifikasi);
+    const fraudStatus = String(notifikasi.fraud_status || '').toLowerCase();
+    const lunas = ['settlement', 'success'].includes(statusGateway)
+      || (statusGateway === 'capture' && fraudStatus === 'accept');
+    const challenge = statusGateway === 'capture' && fraudStatus === 'challenge';
     const gagal = ['expire', 'cancel', 'deny', 'failure'].includes(statusGateway);
+
+    await connection.execute(
+      `UPDATE pembayaran_qr SET
+         gateway_transaction_id = COALESCE(?, gateway_transaction_id),
+         gateway_status = ?,
+         payment_type = COALESCE(?, payment_type),
+         payment_name = COALESCE(?, payment_name),
+         va_number = COALESCE(?, va_number),
+         biller_code = COALESCE(?, biller_code),
+         bill_key = COALESCE(?, bill_key),
+         deeplink_url = COALESCE(?, deeplink_url),
+         payment_code = COALESCE(?, payment_code)
+       WHERE id = ?`,
+      [
+        detail.transactionId,
+        statusGateway,
+        detail.paymentType,
+        detail.paymentName,
+        detail.vaNumber,
+        detail.billerCode,
+        detail.billKey,
+        detail.deeplinkUrl,
+        detail.paymentCode,
+        qr.id
+      ]
+    );
+
+    if (challenge) return { id: qr.id, status: qr.status, diubah: false };
     if (!lunas && !gagal) return { id: qr.id, status: qr.status, diubah: false };
     if (lunas && qr.status === 'lunas') return { id: qr.id, status: qr.status, diubah: false };
     if (gagal && qr.status !== 'menunggu') return { id: qr.id, status: qr.status, diubah: false };
@@ -233,7 +294,7 @@ function cancelQrPayment(id) {
     const qr = rows[0];
     if (!qr) fail('Pembayaran QR tidak ditemukan.');
     if (qr.status !== 'menunggu') fail('Hanya QR berstatus menunggu yang dapat dibatalkan.');
-    if (qr.sumber === 'midtrans') fail('QR Midtrans dibatalkan melalui status gateway.');
+    if (qr.sumber !== 'lokal') fail('Pembayaran Midtrans dibatalkan melalui status gateway.');
 
     await connection.execute("UPDATE pembayaran_qr SET status = 'batal' WHERE id = ?", [id]);
     await restoreStatusTransaksi(qr, connection);
@@ -246,7 +307,7 @@ module.exports = {
   listQrPayments,
   findQrPayment,
   findQrPaymentByTransaksi,
-  createQrPayment,
+  createPayment,
   confirmQrPayment,
   applyQrisNotification,
   applyGatewayStatus,

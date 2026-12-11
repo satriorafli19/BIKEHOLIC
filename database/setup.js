@@ -15,8 +15,10 @@ async function main() {
 
   try {
     await connection.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+    await connection.query(fs.readFileSync(path.join(__dirname, 'migrate_gambar_mediumtext.sql'), 'utf8'));
     await connection.query(fs.readFileSync(path.join(__dirname, 'migrate_qr.sql'), 'utf8'));
     await connection.query(fs.readFileSync(path.join(__dirname, 'migrate_qr_gateway.sql'), 'utf8'));
+    await connection.query(fs.readFileSync(path.join(__dirname, 'migrate_pembayaran_metode.sql'), 'utf8'));
     await connection.query(fs.readFileSync(path.join(__dirname, 'seed.sql'), 'utf8'));
 
     const tables = ['users', 'roles', 'permissions', 'supplier', 'pelanggan', 'motor', 'pembelian', 'penjualan', 'angsuran', 'pembayaran_qr'];

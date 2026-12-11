@@ -23,6 +23,34 @@ document.addEventListener('click', (event) => {
       setTimeout(() => { copyButton.textContent = 'Salin'; }, 1500);
     }
   }
+
+  const payButton = event.target.closest('[data-snap-pay]');
+  if (payButton) {
+    event.preventDefault();
+    const token = payButton.dataset.snapPay;
+    const syncUrl = payButton.dataset.snapSync;
+    const fallback = payButton.dataset.snapFallback;
+    const selesai = () => {
+      if (!syncUrl) {
+        window.location.reload();
+        return;
+      }
+      fetch(syncUrl, { method: 'POST' })
+        .catch(() => {})
+        .finally(() => { window.location.reload(); });
+    };
+    if (window.snap && token) {
+      window.snap.pay(token, {
+        onSuccess: selesai,
+        onPending: selesai,
+        onError: selesai
+      });
+    } else if (fallback) {
+      window.location.href = fallback;
+    } else {
+      window.alert('Halaman pembayaran Midtrans belum siap. Muat ulang lalu coba lagi.');
+    }
+  }
 });
 
 document.addEventListener('change', (event) => {

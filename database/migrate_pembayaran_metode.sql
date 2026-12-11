@@ -1,0 +1,105 @@
+USE db_penjualan_motor;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'metode'),
+  'SELECT 1',
+  "ALTER TABLE pembayaran_qr ADD COLUMN metode VARCHAR(20) NOT NULL DEFAULT 'qris' AFTER sumber"
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'snap_token'),
+  'SELECT 1',
+  'ALTER TABLE pembayaran_qr ADD COLUMN snap_token VARCHAR(100) NULL AFTER gateway_status'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'snap_redirect_url'),
+  'SELECT 1',
+  'ALTER TABLE pembayaran_qr ADD COLUMN snap_redirect_url VARCHAR(255) NULL AFTER snap_token'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'payment_type'),
+  'SELECT 1',
+  'ALTER TABLE pembayaran_qr ADD COLUMN payment_type VARCHAR(30) NULL AFTER snap_redirect_url'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'payment_name'),
+  'SELECT 1',
+  'ALTER TABLE pembayaran_qr ADD COLUMN payment_name VARCHAR(60) NULL AFTER payment_type'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'va_number'),
+  'SELECT 1',
+  'ALTER TABLE pembayaran_qr ADD COLUMN va_number VARCHAR(50) NULL AFTER payment_name'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'biller_code'),
+  'SELECT 1',
+  'ALTER TABLE pembayaran_qr ADD COLUMN biller_code VARCHAR(50) NULL AFTER va_number'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'bill_key'),
+  'SELECT 1',
+  'ALTER TABLE pembayaran_qr ADD COLUMN bill_key VARCHAR(50) NULL AFTER biller_code'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'deeplink_url'),
+  'SELECT 1',
+  'ALTER TABLE pembayaran_qr ADD COLUMN deeplink_url VARCHAR(255) NULL AFTER bill_key'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND COLUMN_NAME = 'payment_code'),
+  'SELECT 1',
+  'ALTER TABLE pembayaran_qr ADD COLUMN payment_code VARCHAR(50) NULL AFTER deeplink_url'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+ALTER TABLE pembayaran_qr
+  MODIFY COLUMN sumber ENUM('lokal','midtrans','snap') NOT NULL DEFAULT 'lokal';
+
+UPDATE pembayaran_qr SET metode = 'lokal' WHERE sumber = 'lokal';
+
+SET @sql = (SELECT IF(
+  EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembayaran_qr' AND INDEX_NAME = 'idx_qr_snap_token'),
+  'SELECT 1',
+  'CREATE INDEX idx_qr_snap_token ON pembayaran_qr (snap_token)'
+));
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;

@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const authModel = require('../models/auth');
+const captcha = require('../services/captcha');
 const { asyncHandler, text } = require('../utils/helpers');
 
 function showLogin(req, res) {
@@ -10,6 +11,11 @@ function showLogin(req, res) {
 const login = asyncHandler(async (req, res) => {
   const username = text(req.body.username);
   const password = text(req.body.password);
+
+  if (!captcha.verify(req)) {
+    req.flash('error', 'Kode captcha salah atau sudah kedaluwarsa.');
+    return res.render('auth/login', { title: 'Login', username });
+  }
 
   if (!username || !password) {
     req.flash('error', 'Username dan password wajib diisi.');
@@ -27,7 +33,8 @@ const login = asyncHandler(async (req, res) => {
 });
 
 function logout(req, res) {
-  req.session.destroy(() => res.redirect('/login'));
+  req.session = null;
+  res.redirect('/login');
 }
 
 module.exports = { showLogin, login, logout };

@@ -1,8 +1,18 @@
 <%- include('../partials/header') %>
 <%- include('../partials/flash') %>
 
+<%
+  const metode = item.metode || (item.sumber === 'lokal' ? 'lokal' : 'qris');
+  const isSnap = item.sumber === 'snap';
+  const isQris = item.sumber === 'midtrans' || metode === 'qris';
+  const isLokal = item.sumber === 'lokal';
+  const warna = item.status === 'lunas' ? 'success' : item.status === 'menunggu' ? 'warning' : item.status === 'kedaluwarsa' ? 'secondary' : 'danger';
+  const kodeKonfirmasi = String(item.token).slice(0, 8).toUpperCase();
+  const labelMetode = metode === 'snap' ? 'Snap (semua metode)' : metode === 'qris' ? 'QRIS' : 'QR Lokal';
+%>
+
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Detail Pembayaran QR</h1>
+  <h1 class="h3 mb-0">Detail Pembayaran</h1>
   <a class="btn btn-outline-secondary btn-sm" href="/pembayaran">Kembali</a>
 </div>
 
@@ -10,21 +20,47 @@
   <div class="col-md-5">
     <div class="card qr-card text-center">
       <div class="card-body">
-        <% const warna = item.status === 'lunas' ? 'success' : item.status === 'menunggu' ? 'warning' : item.status === 'kedaluwarsa' ? 'secondary' : 'danger'; %>
-        <% const kodeKonfirmasi = String(item.token).slice(0, 8).toUpperCase(); %>
         <span class="badge bg-<%= warna %> mb-3"><%= item.status %></span>
-        <div class="qr-frame">
-          <% if (qrDataUrl) { %>
-            <img class="qr-image" src="<%= qrDataUrl %>" alt="QR pembayaran <%= item.no_qr %>">
+        <% if (isSnap) { %>
+          <% if (item.status === 'menunggu' && item.snap_token) { %>
+            <div class="py-4">
+              <i class="bi bi-credit-card-2-front" style="font-size:2.5rem"></i>
+              <p class="small text-muted mt-3 mb-3">Pilih metode pembayaran: BCA/BNI/BRI/Mandiri VA, GoPay, ShopeePay, QRIS, Alfamart, Indomaret, atau kartu kredit.</p>
+              <button
+                class="btn btn-primary"
+                type="button"
+                data-snap-pay="<%= item.snap_token %>"
+                data-snap-sync="/pembayaran/<%= item.id %>/sync"
+                data-snap-fallback="<%= item.snap_redirect_url %>">
+                Pilih Metode Pembayaran
+              </button>
+            </div>
           <% } else { %>
-            <p class="text-muted small mb-0 py-5"><%= qrError || 'QR tidak tersedia untuk status ini.' %></p>
+            <p class="text-muted small mb-0 py-5">
+              <%= item.status === 'lunas' ? 'Pembayaran sudah diterima.' : 'Pembayaran tidak aktif. Silakan buat pembayaran baru dari transaksi.' %>
+            </p>
           <% } %>
-        </div>
-        <p class="small text-muted mt-3 mb-0">
-          <% if (item.sumber === 'midtrans') { %>Pindai dengan DANA atau aplikasi m-banking yang mendukung QRIS.<% } else { %>Pindai QR untuk melihat nominal pembayaran.<% } %> QR berlaku 30 menit.
-        </p>
+        <% } else { %>
+          <div class="qr-frame">
+            <% if (qrDataUrl) { %>
+              <img class="qr-image" src="<%= qrDataUrl %>" alt="QR pembayaran <%= item.no_qr %>">
+            <% } else { %>
+              <p class="text-muted small mb-0 py-5"><%= qrError || 'QR tidak tersedia untuk status ini.' %></p>
+            <% } %>
+          </div>
+          <p class="small text-muted mt-3 mb-0">
+            <% if (isQris) { %>Pindai dengan DANA atau aplikasi m-banking yang mendukung QRIS.<% } else { %>Pindai QR untuk melihat nominal pembayaran.<% } %>
+          </p>
+        <% } %>
       </div>
     </div>
+    <% if (isSnap) { %>
+      <div class="d-flex flex-wrap gap-1 justify-content-center mt-3">
+        <% ['QRIS', 'GoPay', 'ShopeePay', 'BCA VA', 'BNI VA', 'BRI VA', 'Mandiri', 'Permata', 'Alfamart', 'Indomaret', 'Kartu Kredit'].forEach((nama) => { %>
+          <span class="badge bg-light text-dark border"><%= nama %></span>
+        <% }); %>
+      </div>
+    <% } %>
   </div>
   <div class="col-md-7">
     <div class="card">
@@ -34,41 +70,77 @@
           <dt class="col-sm-4">No. QR</dt><dd class="col-sm-8"><%= item.no_qr %></dd>
           <dt class="col-sm-4">No. Faktur</dt><dd class="col-sm-8"><%= item.no_faktur %></dd>
           <dt class="col-sm-4">Sumber</dt><dd class="col-sm-8"><%= item.sumber %></dd>
-          <% if (item.sumber === 'midtrans') { %>
+          <dt class="col-sm-4">Metode</dt><dd class="col-sm-8"><%= labelMetode %></dd>
+          <% if (isQris || isSnap) { %>
             <dt class="col-sm-4">ID Midtrans</dt><dd class="col-sm-8 font-monospace small"><%= item.gateway_transaction_id || '-' %></dd>
             <dt class="col-sm-4">Status Gateway</dt><dd class="col-sm-8"><%= item.gateway_status || '-' %></dd>
+            <dt class="col-sm-4">Tipe Pembayaran</dt><dd class="col-sm-8"><%= item.payment_type || '-' %><%= item.payment_name ? ` (${item.payment_name})` : '' %></dd>
+            <% if (item.va_number) { %>
+              <dt class="col-sm-4">Nomor Virtual Account</dt><dd class="col-sm-8 font-monospace fw-semibold"><%= item.va_number %></dd>
+            <% } %>
+            <% if (item.biller_code || item.bill_key) { %>
+              <dt class="col-sm-4">Mandiri Bill</dt><dd class="col-sm-8 font-monospace"><%= item.biller_code || '-' %> / <%= item.bill_key || '-' %></dd>
+            <% } %>
+            <% if (item.payment_code) { %>
+              <dt class="col-sm-4">Kode Bayar</dt><dd class="col-sm-8 font-monospace fw-semibold"><%= item.payment_code %></dd>
+            <% } %>
+            <% if (item.deeplink_url) { %>
+              <dt class="col-sm-4">Deeplink</dt><dd class="col-sm-8"><a href="<%= item.deeplink_url %>" target="_blank" rel="noopener">Buka aplikasi pembayaran</a></dd>
+            <% } %>
           <% } else { %>
             <dt class="col-sm-4">Kode Konfirmasi</dt><dd class="col-sm-8 font-monospace fw-semibold"><%= kodeKonfirmasi %></dd>
           <% } %>
           <dt class="col-sm-4">Jenis</dt><dd class="col-sm-8"><%= item.modul %></dd>
           <dt class="col-sm-4">Nominal</dt><dd class="col-sm-8 fw-semibold"><%= formatRupiah(item.jumlah) %></dd>
           <dt class="col-sm-4">Dibuat</dt><dd class="col-sm-8"><%= item.created_at %></dd>
-          <dt class="col-sm-4">Kedaluwarsa</dt><dd class="col-sm-8" id="qr-expired" data-expired="<%= item.expired_at %>"><%= item.expired_at %></dd>
+          <dt class="col-sm-4">Kedaluwarsa</dt>
+          <% if (isSnap) { %>
+            <dd class="col-sm-8"><%= item.expired_at %> (mengikuti Midtrans)</dd>
+          <% } else { %>
+            <dd class="col-sm-8" id="qr-expired" data-expired="<%= item.expired_at %>"><%= item.expired_at %></dd>
+          <% } %>
           <dt class="col-sm-4">Dibayar</dt><dd class="col-sm-8"><%= item.paid_at || '-' %></dd>
         </dl>
         <hr>
-        <% if (item.sumber === 'midtrans') { %>
-          <label class="form-label small" for="qr-payload">ID Transaksi Midtrans</label>
-          <div class="input-group input-group-sm">
-            <input class="form-control font-monospace small" id="qr-payload" value="<%= item.gateway_transaction_id || '' %>" readonly>
-            <button class="btn btn-outline-secondary" type="button" data-copy="#qr-payload">Salin</button>
-          </div>
-          <p class="small text-muted mt-2 mb-0">Pembayaran diverifikasi otomatis dari notifikasi Midtrans.</p>
-        <% } else { %>
+        <% if (isLokal) { %>
           <label class="form-label small" for="qr-payload">Isi QR (payload)</label>
           <div class="input-group input-group-sm">
             <input class="form-control font-monospace small" id="qr-payload" value="<%= item.payload %>" readonly>
             <button class="btn btn-outline-secondary" type="button" data-copy="#qr-payload">Salin</button>
           </div>
           <p class="small text-muted mt-2 mb-0">Format: PAY|no. QR|nominal|token|kedaluwarsa. Kode konfirmasi adalah 8 karakter pertama token.</p>
+        <% } else if (isSnap) { %>
+          <label class="form-label small" for="qr-payload">Token Snap</label>
+          <div class="input-group input-group-sm">
+            <input class="form-control font-monospace small" id="qr-payload" value="<%= item.snap_token || '' %>" readonly>
+            <button class="btn btn-outline-secondary" type="button" data-copy="#qr-payload">Salin</button>
+          </div>
+          <p class="small text-muted mt-2 mb-0">Pembayaran diverifikasi otomatis dari notifikasi Midtrans. Klik tombol di kiri untuk membuka halaman pembayaran.</p>
+        <% } else { %>
+          <label class="form-label small" for="qr-payload">ID Transaksi Midtrans</label>
+          <div class="input-group input-group-sm">
+            <input class="form-control font-monospace small" id="qr-payload" value="<%= item.gateway_transaction_id || '' %>" readonly>
+            <button class="btn btn-outline-secondary" type="button" data-copy="#qr-payload">Salin</button>
+          </div>
+          <p class="small text-muted mt-2 mb-0">Pembayaran diverifikasi otomatis dari notifikasi Midtrans.</p>
         <% } %>
       </div>
       <div class="card-footer d-flex flex-wrap gap-2">
-        <% if (item.sumber === 'midtrans') { %>
+        <% if (!isLokal) { %>
           <% if (can('pembayaran.confirm') && item.status === 'menunggu') { %>
             <form action="/pembayaran/<%= item.id %>/sync" method="post">
-              <button class="btn btn-outline-primary btn-sm" type="submit">Cek Status QRIS</button>
+              <button class="btn btn-outline-primary btn-sm" type="submit">Cek Status Pembayaran</button>
             </form>
+          <% } %>
+          <% if (isSnap && item.status === 'menunggu' && item.snap_token) { %>
+            <button
+              class="btn btn-primary btn-sm"
+              type="button"
+              data-snap-pay="<%= item.snap_token %>"
+              data-snap-sync="/pembayaran/<%= item.id %>/sync"
+              data-snap-fallback="<%= item.snap_redirect_url %>">
+              Bayar Sekarang
+            </button>
           <% } %>
         <% } else if (can('pembayaran.confirm') && item.status === 'menunggu') { %>
           <form class="d-flex flex-wrap align-items-center gap-2" action="/pembayaran/<%= item.id %>/confirm" method="post" data-confirm="Konfirmasi pembayaran <%= item.no_faktur %> sebesar <%= formatRupiah(item.jumlah) %>?">
@@ -83,5 +155,9 @@
     </div>
   </div>
 </div>
+
+<% if (isSnap && midtrans.clientKey) { %>
+  <script src="<%= midtrans.snapJsUrl %>" data-client-key="<%= midtrans.clientKey %>"></script>
+<% } %>
 
 <%- include('../partials/footer') %>

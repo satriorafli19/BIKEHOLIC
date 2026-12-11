@@ -23,10 +23,13 @@ const pembayaranStore = asyncHandler(async (req, res) => {
   required(req.body, ['modul', 'id_transaksi']);
   const modul = text(req.body.modul);
   const idTransaksi = toNumber(req.body.id_transaksi, 'Transaksi', { integer: true, min: 1 });
-  const id = await pembayaranModel.createQrPayment(modul, idTransaksi, env.qrMode);
-  req.flash('success', env.qrMode === 'midtrans'
-    ? 'QRIS Midtrans dibuat. Pindai dengan DANA atau aplikasi m-banking.'
-    : 'QR pembayaran dibuat. Konfirmasi setelah nominal diterima.');
+  const metode = text(req.body.metode) || (env.qrMode === 'midtrans' ? 'qris' : 'lokal');
+  const id = await pembayaranModel.createPayment(modul, idTransaksi, metode);
+  req.flash('success', metode === 'snap'
+    ? 'Pembayaran Midtrans dibuat. Pilih metode: VA, GoPay, ShopeePay, QRIS, atau lainnya.'
+    : metode === 'qris'
+      ? 'QRIS Midtrans dibuat. Pindai dengan DANA atau aplikasi m-banking.'
+      : 'QR pembayaran dibuat. Konfirmasi setelah nominal diterima.');
   res.redirect(`/pembayaran/${id}`);
 });
 
@@ -52,7 +55,7 @@ const pembayaranShow = asyncHandler(async (req, res) => {
         qrError = error.message;
       }
     }
-  } else {
+  } else if (item.sumber === 'lokal') {
     qrDataUrl = await QRCode.toDataURL(item.payload, {
       width: 320,
       margin: 2,
@@ -60,7 +63,7 @@ const pembayaranShow = asyncHandler(async (req, res) => {
       color: { dark: '#111827', light: '#ffffff' }
     });
   }
-  res.render('pembayaran/qr', { title: 'Detail Pembayaran QR', item, qrDataUrl, qrError });
+  res.render('pembayaran/qr', { title: 'Detail Pembayaran', item, qrDataUrl, qrError });
 });
 
 const pembayaranConfirm = asyncHandler(async (req, res) => {
@@ -90,18 +93,13 @@ const pembayaranWebhook = asyncHandler(async (req, res) => {
 
 const pembayaranSync = asyncHandler(async (req, res) => {
   const item = await pembayaranModel.findQrPayment(req.params.id);
-  if (!item) fail('Pembayaran QR tidak ditemukan.');
-  if (item.sumber !== 'midtrans' || !item.gateway_transaction_id) fail('QR ini bukan QRIS Midtrans.');
-  const status = await midtrans.getStatus(item.gateway_transaction_id);
-  const result = await pembayaranModel.applyGatewayStatus({
-    order_id: status.orderId || item.no_faktur,
-    transaction_id: status.transactionId,
-    gross_amount: status.grossAmount,
-    transaction_status: status.transactionStatus
-  });
+  if (!item) fail('Pembayaran tidak ditemukan.');
+  if (!['midtrans', 'snap'].includes(item.sumber)) fail('Pembayaran ini bukan transaksi Midtrans.');
+  const status = await midtrans.getStatus(item.gateway_transaction_id || item.no_faktur);
+  const result = await pembayaranModel.applyGatewayStatus(status.raw);
   req.flash(result.diubah ? 'success' : 'info', result.diubah
-    ? `Status QRIS diperbarui menjadi ${result.status}.`
-    : 'Status QRIS belum berubah.');
+    ? `Status pembayaran diperbarui menjadi ${result.status}.`
+    : 'Status pembayaran belum berubah.');
   res.redirect(`/pembayaran/${req.params.id}`);
 });
 

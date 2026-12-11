@@ -1,7 +1,8 @@
 const masterModel = require('../models/master');
+const { saveImage, deleteImage } = require('../services/storage');
 const { asyncHandler, text, nullable, required, toNumber, fail, pagination } = require('../utils/helpers');
 
-function normalizeMotor(body, file) {
+async function normalizeMotor(body, file) {
   const data = {
     kode_motor: text(body.kode_motor),
     id_supplier: toNumber(body.id_supplier, 'Supplier', { integer: true, min: 1 }),
@@ -16,9 +17,9 @@ function normalizeMotor(body, file) {
     stok: toNumber(body.stok, 'Stok', { integer: true, min: 0 }),
     status: text(body.status)
   };
-  if (file) data.gambar = `/uploads/${file.filename}`;
   required(data, ['kode_motor', 'merk', 'tipe', 'no_mesin', 'no_rangka', 'status']);
   if (!['tersedia', 'terjual'].includes(data.status)) fail('Status motor tidak valid.');
+  if (file) data.gambar = await saveImage(file);
   return data;
 }
 
@@ -81,8 +82,13 @@ function createController(entity, folder, label) {
   });
 
   const store = asyncHandler(async (req, res) => {
-    const data = NORMALIZERS[entity](req.body, req.file);
-    await masterModel.create(entity, data);
+    const data = await NORMALIZERS[entity](req.body, req.file);
+    try {
+      await masterModel.create(entity, data);
+    } catch (error) {
+      if (data.gambar) await deleteImage(data.gambar);
+      throw error;
+    }
     req.flash('success', `${label} berhasil ditambahkan.`);
     res.redirect(`/${entity}`);
   });
@@ -102,13 +108,21 @@ function createController(entity, folder, label) {
   const update = asyncHandler(async (req, res) => {
     const existing = await masterModel.findById(entity, req.params.id);
     if (!existing) fail(`${label} tidak ditemukan.`);
-    const data = NORMALIZERS[entity](req.body, req.file);
-    await masterModel.update(entity, req.params.id, data);
+    const data = await NORMALIZERS[entity](req.body, req.file);
+    try {
+      await masterModel.update(entity, req.params.id, data);
+    } catch (error) {
+      if (req.file && data.gambar) await deleteImage(data.gambar);
+      throw error;
+    }
+    if (req.file && existing.gambar) await deleteImage(existing.gambar);
     req.flash('success', `${label} berhasil diubah.`);
     res.redirect(`/${entity}`);
   });
 
   const destroy = asyncHandler(async (req, res) => {
+    const existing = await masterModel.findById(entity, req.params.id);
+    if (!existing) fail(`${label} tidak ditemukan.`);
     if (entity === 'motor') {
       const [pembelian, penjualan] = await Promise.all([
         masterModel.countReference('pembelian_detail', 'id_motor', req.params.id),
@@ -127,6 +141,7 @@ function createController(entity, folder, label) {
       if (Number(used.total) > 0) fail('Pelanggan masih memiliki transaksi penjualan.');
     }
     await masterModel.remove(entity, req.params.id);
+    if (entity === 'motor') await deleteImage(existing.gambar);
     req.flash('success', `${label} berhasil dihapus.`);
     res.redirect(`/${entity}`);
   });

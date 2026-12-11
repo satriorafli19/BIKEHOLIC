@@ -30,7 +30,7 @@
           <td>
             <%= row.kode_motor %>
             <% if (row.gambar) { %>
-              <img src="<%= row.gambar %>" alt="Gambar motor" width="42" class="d-block mt-1 rounded">
+              <img src="/motor/<%= row.id %>/gambar" alt="Gambar motor" width="42" class="d-block mt-1 rounded">
             <% } %>
           </td>
           <td><%= row.merk %></td>

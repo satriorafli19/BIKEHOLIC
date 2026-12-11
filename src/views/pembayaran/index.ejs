@@ -2,8 +2,8 @@
 <%- include('../partials/flash') %>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Pembayaran QR</h1>
-  <span class="text-muted small">QR lokal berlaku 30 menit; QRIS mengikuti masa berlaku Midtrans.</span>
+  <h1 class="h3 mb-0">Pembayaran</h1>
+  <span class="text-muted small">QR lokal berlaku 30 menit; QRIS &amp; Snap mengikuti masa berlaku Midtrans.</span>
 </div>
 
 <div class="filter-bar">
@@ -16,7 +16,7 @@
 <div class="table-responsive">
   <table class="table table-sm table-hover bg-white">
     <thead>
-      <tr><th>No. QR</th><th>No. Faktur</th><th>Jenis</th><th>Sumber</th><th>Nominal</th><th>Status</th><th>Kedaluwarsa</th><th>Aksi</th></tr>
+      <tr><th>No. QR</th><th>No. Faktur</th><th>Jenis</th><th>Sumber</th><th>Metode</th><th>Nominal</th><th>Status</th><th>Kedaluwarsa</th><th>Aksi</th></tr>
     </thead>
     <tbody>
       <% rows.forEach((row) => { %>
@@ -24,7 +24,8 @@
           <td><%= row.no_qr %></td>
           <td><%= row.no_faktur %></td>
           <td><%= row.modul %></td>
-          <td><span class="badge bg-<%= row.sumber === 'midtrans' ? 'info' : 'light border' %>"><%= row.sumber %></span></td>
+          <td><span class="badge bg-<%= row.sumber === 'midtrans' ? 'info' : row.sumber === 'snap' ? 'primary' : 'light border' %>"><%= row.sumber %></span></td>
+          <td><%= row.metode === 'snap' ? 'Snap' : row.metode === 'qris' ? 'QRIS' : 'QR Lokal' %></td>
           <td><%= formatRupiah(row.jumlah) %></td>
           <td>
             <% const warna = row.status === 'lunas' ? 'success' : row.status === 'menunggu' ? 'warning' : row.status === 'kedaluwarsa' ? 'secondary' : 'danger'; %>
@@ -45,7 +46,7 @@
         </tr>
       <% }); %>
       <% if (!rows.length) { %>
-        <tr><td colspan="8" class="text-center text-muted py-4">Belum ada pembayaran QR.</td></tr>
+        <tr><td colspan="9" class="text-center text-muted py-4">Belum ada pembayaran.</td></tr>
       <% } %>
     </tbody>
   </table>

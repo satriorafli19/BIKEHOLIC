@@ -30,7 +30,16 @@ function errorHandler(error, req, res, _next) {
     return res.redirect(req.get('Referrer') || '/');
   }
 
-  console.error(error);
+  console.error('[error]', {
+    name: error && error.name,
+    message: error && error.message,
+    code: error && error.code,
+    errno: error && error.errno,
+    sqlState: error && error.sqlState,
+    sqlMessage: error && error.sqlMessage,
+    method: req.method,
+    path: req.originalUrl
+  });
   res.status(500).render('errors/500', { title: 'Kesalahan Server' });
 }
 
