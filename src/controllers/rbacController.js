@@ -72,9 +72,7 @@ const destroyRole = asyncHandler(async (req, res) => {
   res.redirect('/roles');
 });
 
-const matrix = asyncHandler(async (req, res) => {
-  const role = await rbacModel.findRole(req.params.id);
-  if (!role) fail('Role tidak ditemukan.');
+async function loadMatrix(role) {
   const [permissions, selected] = await Promise.all([
     rbacModel.permissionsGrouped(),
     rbacModel.rolePermissionIds(role.id)
@@ -84,11 +82,40 @@ const matrix = asyncHandler(async (req, res) => {
     result[permission.modul].push(permission);
     return result;
   }, {});
+  return { grouped, selected };
+}
+
+const matrixIndex = asyncHandler(async (req, res) => {
+  const roles = await rbacModel.listRoles();
+  if (!roles.length) {
+    req.flash('error', 'Belum ada role. Tambahkan role terlebih dahulu.');
+    return res.redirect('/roles');
+  }
+  const requested = Number(req.query.role);
+  const role = roles.find((item) => item.id === requested) || roles[0];
+  const { grouped, selected } = await loadMatrix(role);
   res.render('roles/permissions', {
-    title: `Hak Akses ${role.nama}`,
+    title: 'Matriks Hak Akses',
+    roles,
     role,
     grouped,
     selected
+  });
+});
+
+const matrix = asyncHandler(async (req, res) => {
+  const role = await rbacModel.findRole(req.params.id);
+  if (!role) fail('Role tidak ditemukan.');
+  const [roles, data] = await Promise.all([
+    rbacModel.listRoles(),
+    loadMatrix(role)
+  ]);
+  res.render('roles/permissions', {
+    title: `Hak Akses ${role.nama}`,
+    roles,
+    role,
+    grouped: data.grouped,
+    selected: data.selected
   });
 });
 
@@ -165,6 +192,7 @@ module.exports = {
   editRole,
   updateRole,
   destroyRole,
+  matrixIndex,
   matrix,
   saveMatrix,
   listPermissions,

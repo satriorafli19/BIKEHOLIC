@@ -12,6 +12,7 @@ router.post('/users/:id/delete', permission('user.delete'), userController.destr
 router.get('/users/:id/roles', permission('user.assign_role'), userController.roles);
 router.post('/users/:id/roles', permission('user.assign_role'), userController.saveRoles);
 
+router.get('/matrix', permission('role.update'), controller.matrixIndex);
 router.get('/roles', permission('role.view'), controller.listRoles);
 router.get('/roles/create', permission('role.create'), controller.createRole);
 router.post('/roles', permission('role.create'), controller.storeRole);
